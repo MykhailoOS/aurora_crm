@@ -1,0 +1,1945 @@
+openapi: 3.0.3
+info:
+  title: Aurora CRM API
+  version: 1.0.0
+  description: |
+    RESTful JSON API for Aurora CRM system.
+    
+    ## Authentication
+    Most endpoints require JWT Bearer token authentication.
+    Include the token in the Authorization header: `Authorization: Bearer <token>`
+    
+    ## Rate Limiting
+    - 100 requests per minute per user
+    - 429 Too Many Requests returned when exceeded
+    
+    ## Pagination
+    List endpoints support pagination with `page` and `per_page` query parameters.
+    Default: page=1, per_page=25, max_per_page=100
+    
+    ## Filtering & Sorting
+    - Filter: `?filter[field]=value&filter[status]=active`
+    - Sort: `?sort=-created_at,name` (- for descending)
+    
+    ## Error Format
+    ```json
+    {
+      "error": {
+        "code": "validation_error",
+        "message": "Validation failed",
+        "details": [
+          {"field": "email", "message": "Email is required"}
+        ]
+      }
+    }
+    ```
+    
+  contact:
+    name: Aurora CRM Support
+    email: support@auroracrm.example.com
+  license:
+    name: Proprietary
+
+servers:
+  - url: https://api.auroracrm.example.com/v1
+    description: Production
+  - url: https://staging-api.auroracrm.example.com/v1
+    description: Staging
+  - url: http://localhost:8000/v1
+    description: Development
+
+tags:
+  - name: Auth
+    description: Authentication and session management
+  - name: Users
+    description: User management
+  - name: Roles
+    description: Role and permission management
+  - name: Teams
+    description: Team management
+  - name: Accounts
+    description: Organization/company management
+  - name: Contacts
+    description: Contact management
+  - name: Leads
+    description: Lead management
+  - name: Deals
+    description: Deal/opportunity management
+  - name: Activities
+    description: Tasks, calls, meetings
+  - name: Products
+    description: Product catalog
+  - name: Quotes
+    description: Quote management
+  - name: Invoices
+    description: Invoice management
+  - name: Telegram
+    description: Telegram integration
+  - name: Automations
+    description: Workflow automations
+  - name: Reports
+    description: Analytics and reports
+  - name: Settings
+    description: System configuration
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: validation_error
+            message:
+              type: string
+              example: Validation failed
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+
+    PaginationMeta:
+      type: object
+      properties:
+        current_page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+        last_page:
+          type: integer
+        from:
+          type: integer
+        to:
+          type: integer
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+          format: email
+        first_name:
+          type: string
+        last_name:
+          type: string
+        telegram_id:
+          type: integer
+          format: int64
+          nullable: true
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/Team'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Role:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+        level:
+          type: integer
+
+    Team:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        leader:
+          $ref: '#/components/schemas/User'
+        description:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    Account:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        type:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        industry:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        website:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        owner:
+          $ref: '#/components/schemas/User'
+        parent_account:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        status:
+          type: string
+          enum: [active, inactive]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Contact:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        account:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        mobile:
+          type: string
+        position:
+          type: string
+        telegram_username:
+          type: string
+        source:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        owner:
+          $ref: '#/components/schemas/User'
+        status:
+          type: string
+          enum: [active, inactive, bounced]
+        do_not_contact:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Lead:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        company:
+          type: string
+        source:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        status:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            color:
+              type: string
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        owner:
+          $ref: '#/components/schemas/User'
+        converted_to_contact:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        converted_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Deal:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        pipeline:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        stage:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            probability:
+              type: integer
+            color:
+              type: string
+        account:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        contact:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        title:
+          type: string
+        amount:
+          type: number
+          format: decimal
+        currency:
+          type: string
+        probability:
+          type: integer
+        expected_close_date:
+          type: string
+          format: date
+        actual_close_date:
+          type: string
+          format: date
+          nullable: true
+        owner:
+          $ref: '#/components/schemas/User'
+        status:
+          type: string
+          enum: [open, won, lost, abandoned]
+        description:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Activity:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        type:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            icon:
+              type: string
+            color:
+              type: string
+        subject:
+          type: string
+        description:
+          type: string
+        related_to:
+          type: object
+          nullable: true
+          properties:
+            type:
+              type: string
+              enum: [account, contact, lead, deal]
+            id:
+              type: integer
+            name:
+              type: string
+        assigned_to:
+          $ref: '#/components/schemas/User'
+        due_date:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [pending, completed, cancelled]
+        priority:
+          type: string
+          enum: [low, normal, high, urgent]
+        duration_minutes:
+          type: integer
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          $ref: '#/components/schemas/User'
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        sku:
+          type: string
+        category:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        description:
+          type: string
+        price:
+          type: number
+          format: decimal
+        cost:
+          type: number
+          format: decimal
+        currency:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    TelegramChat:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        telegram_chat_id:
+          type: integer
+          format: int64
+        chat_type:
+          type: string
+          enum: [private, group, supergroup, channel]
+        linked_contact:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        linked_account:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        title:
+          type: string
+        username:
+          type: string
+        first_message_at:
+          type: string
+          format: date-time
+        last_message_at:
+          type: string
+          format: date-time
+
+    TelegramMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        chat_id:
+          type: integer
+          format: int64
+        telegram_message_id:
+          type: integer
+          format: int64
+        from_telegram_user_id:
+          type: integer
+          format: int64
+        text:
+          type: string
+        message_type:
+          type: string
+          enum: [text, photo, document, voice, video, sticker, location, contact, other]
+        direction:
+          type: string
+          enum: [inbound, outbound]
+        message_date:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+paths:
+  # ==================== AUTH ====================
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  refresh_token:
+                    type: string
+                  token_type:
+                    type: string
+                    example: Bearer
+                  expires_in:
+                    type: integer
+                    example: 900
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                  expires_in:
+                    type: integer
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout (invalidate tokens)
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Logout successful
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current user info
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User info
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  # ==================== USERS ====================
+  /users:
+    get:
+      tags: [Users]
+      summary: List users
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            default: 25
+        - name: sort
+          in: query
+          schema:
+            type: string
+            example: -created_at
+        - name: filter[status]
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive, suspended]
+        - name: filter[role_id]
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Users list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+
+    post:
+      tags: [Users]
+      summary: Create user
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, first_name, last_name]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 12
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                telegram_id:
+                  type: integer
+                  format: int64
+                status:
+                  type: string
+                  enum: [active, inactive]
+                role_ids:
+                  type: array
+                  items:
+                    type: integer
+                team_ids:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/{id}:
+    get:
+      tags: [Users]
+      summary: Get user by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
+
+    put:
+      tags: [Users]
+      summary: Update user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                status:
+                  type: string
+                  enum: [active, inactive, suspended]
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+    delete:
+      tags: [Users]
+      summary: Delete user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: User deleted
+
+  # ==================== ACCOUNTS ====================
+  /accounts:
+    get:
+      tags: [Accounts]
+      summary: List accounts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+        - name: sort
+          in: query
+          schema:
+            type: string
+        - name: filter[owner_id]
+          in: query
+          schema:
+            type: integer
+        - name: filter[status]
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Accounts list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Account'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+
+    post:
+      tags: [Accounts]
+      summary: Create account
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, owner_id]
+              properties:
+                name:
+                  type: string
+                type_id:
+                  type: integer
+                industry_id:
+                  type: integer
+                website:
+                  type: string
+                phone:
+                  type: string
+                email:
+                  type: string
+                address:
+                  type: string
+                owner_id:
+                  type: integer
+                parent_account_id:
+                  type: integer
+                status:
+                  type: string
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+
+  /accounts/{id}:
+    get:
+      tags: [Accounts]
+      summary: Get account by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Account details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+
+    put:
+      tags: [Accounts]
+      summary: Update account
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                type_id:
+                  type: integer
+                industry_id:
+                  type: integer
+                website:
+                  type: string
+                phone:
+                  type: string
+                email:
+                  type: string
+                address:
+                  type: string
+                status:
+                  type: string
+      responses:
+        '200':
+          description: Account updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+
+    delete:
+      tags: [Accounts]
+      summary: Delete account
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Account deleted
+
+  # ==================== CONTACTS ====================
+  /contacts:
+    get:
+      tags: [Contacts]
+      summary: List contacts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+        - name: filter[account_id]
+          in: query
+          schema:
+            type: integer
+        - name: filter[owner_id]
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Contacts list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Contact'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+
+    post:
+      tags: [Contacts]
+      summary: Create contact
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, last_name, owner_id]
+              properties:
+                account_id:
+                  type: integer
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+                mobile:
+                  type: string
+                position:
+                  type: string
+                telegram_username:
+                  type: string
+                source_id:
+                  type: integer
+                owner_id:
+                  type: integer
+                status:
+                  type: string
+      responses:
+        '201':
+          description: Contact created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+
+  /contacts/{id}:
+    get:
+      tags: [Contacts]
+      summary: Get contact by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Contact details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+
+    put:
+      tags: [Contacts]
+      summary: Update contact
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                email:
+                  type: string
+                status:
+                  type: string
+      responses:
+        '200':
+          description: Contact updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+
+    delete:
+      tags: [Contacts]
+      summary: Delete contact
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Contact deleted
+
+  # ==================== LEADS ====================
+  /leads:
+    get:
+      tags: [Leads]
+      summary: List leads
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: filter[status_id]
+          in: query
+          schema:
+            type: integer
+        - name: filter[owner_id]
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Leads list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Lead'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+
+    post:
+      tags: [Leads]
+      summary: Create lead
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, last_name, status_id, owner_id]
+              properties:
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+                company:
+                  type: string
+                source_id:
+                  type: integer
+                status_id:
+                  type: integer
+                score:
+                  type: integer
+                owner_id:
+                  type: integer
+      responses:
+        '201':
+          description: Lead created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+
+  /leads/{id}:
+    get:
+      tags: [Leads]
+      summary: Get lead by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Lead details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+
+    put:
+      tags: [Leads]
+      summary: Update lead
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Lead updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+
+  /leads/{id}/convert:
+    post:
+      tags: [Leads]
+      summary: Convert lead to contact/deal
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                create_account:
+                  type: boolean
+                create_deal:
+                  type: boolean
+                deal_amount:
+                  type: number
+                deal_title:
+                  type: string
+      responses:
+        '200':
+          description: Lead converted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contact:
+                    $ref: '#/components/schemas/Contact'
+                  account:
+                    $ref: '#/components/schemas/Account'
+                  deal:
+                    $ref: '#/components/schemas/Deal'
+
+  # ==================== DEALS ====================
+  /deals:
+    get:
+      tags: [Deals]
+      summary: List deals
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: filter[pipeline_id]
+          in: query
+          schema:
+            type: integer
+        - name: filter[stage_id]
+          in: query
+          schema:
+            type: integer
+        - name: filter[owner_id]
+          in: query
+          schema:
+            type: integer
+        - name: filter[status]
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deals list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Deal'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+
+    post:
+      tags: [Deals]
+      summary: Create deal
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, pipeline_id, stage_id, owner_id]
+              properties:
+                title:
+                  type: string
+                pipeline_id:
+                  type: integer
+                stage_id:
+                  type: integer
+                account_id:
+                  type: integer
+                contact_id:
+                  type: integer
+                amount:
+                  type: number
+                currency:
+                  type: string
+                expected_close_date:
+                  type: string
+                  format: date
+                owner_id:
+                  type: integer
+                description:
+                  type: string
+      responses:
+        '201':
+          description: Deal created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deal'
+
+  /deals/{id}:
+    get:
+      tags: [Deals]
+      summary: Get deal by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Deal details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deal'
+
+    put:
+      tags: [Deals]
+      summary: Update deal
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                stage_id:
+                  type: integer
+                amount:
+                  type: number
+                expected_close_date:
+                  type: string
+                status:
+                  type: string
+      responses:
+        '200':
+          description: Deal updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deal'
+
+  # ==================== ACTIVITIES ====================
+  /activities:
+    get:
+      tags: [Activities]
+      summary: List activities
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: filter[assigned_to]
+          in: query
+          schema:
+            type: integer
+        - name: filter[status]
+          in: query
+          schema:
+            type: string
+        - name: filter[type_id]
+          in: query
+          schema:
+            type: integer
+        - name: filter[related_to_type]
+          in: query
+          schema:
+            type: string
+        - name: filter[related_to_id]
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Activities list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Activity'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+
+    post:
+      tags: [Activities]
+      summary: Create activity
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type_id, subject, assigned_to]
+              properties:
+                type_id:
+                  type: integer
+                subject:
+                  type: string
+                description:
+                  type: string
+                related_to_type:
+                  type: string
+                related_to_id:
+                  type: integer
+                assigned_to:
+                  type: integer
+                due_date:
+                  type: string
+                  format: date-time
+                priority:
+                  type: string
+                duration_minutes:
+                  type: integer
+      responses:
+        '201':
+          description: Activity created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+
+  /activities/{id}:
+    get:
+      tags: [Activities]
+      summary: Get activity by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Activity details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+
+    put:
+      tags: [Activities]
+      summary: Update activity
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subject:
+                  type: string
+                status:
+                  type: string
+                due_date:
+                  type: string
+      responses:
+        '200':
+          description: Activity updated
+
+  /activities/{id}/complete:
+    post:
+      tags: [Activities]
+      summary: Mark activity as completed
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Activity completed
+
+  # ==================== TELEGRAM ====================
+  /integrations/telegram/webhook:
+    post:
+      tags: [Telegram]
+      summary: Telegram webhook endpoint
+      description: Receives updates from Telegram Bot API
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Telegram Update object
+      responses:
+        '200':
+          description: Update processed
+      security: []
+
+  /integrations/telegram/login/verify:
+    post:
+      tags: [Telegram]
+      summary: Verify Telegram Login Widget data
+      description: Validates HMAC-SHA256 signature and authenticates user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, first_name, auth_date, hash]
+              properties:
+                id:
+                  type: integer
+                  format: int64
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                username:
+                  type: string
+                photo_url:
+                  type: string
+                auth_date:
+                  type: integer
+                hash:
+                  type: string
+      responses:
+        '200':
+          description: Login verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  refresh_token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Invalid signature or expired
+      security: []
+
+  /integrations/telegram/chats:
+    get:
+      tags: [Telegram]
+      summary: List Telegram chats
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: filter[linked]
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Chats list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TelegramChat'
+
+  /integrations/telegram/chats/{id}/messages:
+    get:
+      tags: [Telegram]
+      summary: Get messages for a chat
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Messages list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TelegramMessage'
+
+  /integrations/telegram/chats/{id}/link:
+    post:
+      tags: [Telegram]
+      summary: Link chat to contact/account
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact_id:
+                  type: integer
+                account_id:
+                  type: integer
+      responses:
+        '200':
+          description: Chat linked
+
+  /integrations/telegram/send:
+    post:
+      tags: [Telegram]
+      summary: Send message via Telegram
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [chat_id, text]
+              properties:
+                chat_id:
+                  type: integer
+                  format: int64
+                text:
+                  type: string
+      responses:
+        '200':
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramMessage'
+
+  # ==================== REPORTS ====================
+  /reports/dashboard:
+    get:
+      tags: [Reports]
+      summary: Get dashboard metrics
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Dashboard data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deals:
+                    type: object
+                    properties:
+                      total_value:
+                        type: number
+                      count:
+                        type: integer
+                      by_stage:
+                        type: array
+                        items:
+                          type: object
+                  activities:
+                    type: object
+                    properties:
+                      overdue:
+                        type: integer
+                      today:
+                        type: integer
+                  leads:
+                    type: object
+                    properties:
+                      new:
+                        type: integer
+                      conversion_rate:
+                        type: number
+
+  /reports/pipeline:
+    get:
+      tags: [Reports]
+      summary: Pipeline analytics
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: pipeline_id
+          in: query
+          schema:
+            type: integer
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Pipeline report
+
+  /reports/sales:
+    get:
+      tags: [Reports]
+      summary: Sales report
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [week, month, quarter, year]
+        - name: user_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Sales report
+
+  # ==================== SETTINGS ====================
+  /settings:
+    get:
+      tags: [Settings]
+      summary: Get system settings
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Settings list
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+
+    put:
+      tags: [Settings]
+      summary: Update system settings
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+      responses:
+        '200':
+          description: Settings updated
+
+  /health:
+    get:
+      tags: [Settings]
+      summary: Health check
+      responses:
+        '200':
+          description: System healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  timestamp:
+                    type: string
+                    format: date-time
+                  database:
+                    type: string
+                    example: connected
+      security: []
