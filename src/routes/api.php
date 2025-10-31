@@ -23,6 +23,32 @@ $router->get('/api/health', function ($request) {
     ]);
 });
 
+// Language switching
+$router->post('/api/v1/locale', function ($request) {
+    $data = $request->json();
+    $locale = $data['locale'] ?? 'en';
+    
+    $i18n = \Aurora\Core\I18n::getInstance();
+    $i18n->setLocale($locale);
+    
+    // Set cookie for 1 year
+    setcookie('locale', $locale, time() + 31536000, '/');
+    
+    return \Aurora\Core\Response::json([
+        'locale' => $locale,
+        'message' => 'Language changed successfully'
+    ]);
+});
+
+$router->get('/api/v1/locales', function ($request) {
+    $i18n = \Aurora\Core\I18n::getInstance();
+    
+    return \Aurora\Core\Response::json([
+        'current' => $i18n->getLocale(),
+        'supported' => $i18n->getSupportedLocales()
+    ]);
+});
+
 // Authentication
 $router->post('/api/v1/auth/login', [AuthController::class, 'login']);
 $router->post('/api/v1/auth/refresh', [AuthController::class, 'refresh']);

@@ -9,9 +9,14 @@ declare(strict_types=1);
 use Aurora\Core\Application;
 use Aurora\Core\Router;
 use Aurora\Core\Database;
+use Aurora\Core\I18n;
 
 // Set timezone
 date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'UTC');
+
+// Initialize i18n
+$i18n = I18n::getInstance();
+$i18n->initFromRequest();
 
 // Start session
 if (session_status() === PHP_SESSION_NONE) {
