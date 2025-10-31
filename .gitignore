@@ -1,0 +1,52 @@
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+/vendor/
+composer.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+/logs/
+*.log
+
+# Storage
+/storage/documents/
+/storage/cache/
+/storage/sessions/
+
+# Keys
+*.pem
+*.key
+*.crt
+
+# Build
+/public/assets/dist/
+/node_modules/
+
+# Testing
+.phpunit.result.cache
+/coverage/
+
+# Temporary files
+/tmp/
+*.tmp
+*.bak
+
+# Database
+*.sql.gz
+*.sqlite
+*.db
+
+# OS
+Thumbs.db
+Desktop.ini

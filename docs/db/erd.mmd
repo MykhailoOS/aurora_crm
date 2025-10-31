@@ -1,0 +1,542 @@
+erDiagram
+    %% Core User Management
+    users {
+        bigint id PK
+        string email UK "NOT NULL"
+        string password_hash "NOT NULL, 255 chars"
+        string first_name "NOT NULL"
+        string last_name "NOT NULL"
+        bigint telegram_id UK "NULL"
+        enum status "active, inactive, suspended"
+        datetime created_at
+        datetime updated_at
+        bigint created_by FK
+    }
+
+    roles {
+        int id PK
+        string name UK "NOT NULL"
+        string slug UK "NOT NULL"
+        json permissions "NOT NULL"
+        int level "1-100, higher = more privilege"
+        datetime created_at
+    }
+
+    teams {
+        int id PK
+        string name "NOT NULL"
+        bigint leader_id FK
+        text description
+        boolean is_active
+        datetime created_at
+    }
+
+    user_role {
+        bigint user_id PK,FK
+        int role_id PK,FK
+        datetime assigned_at
+        bigint assigned_by FK
+    }
+
+    user_team {
+        bigint user_id PK,FK
+        int team_id PK,FK
+        enum role "member, lead"
+        datetime joined_at
+    }
+
+    %% CRM Core Entities
+    accounts {
+        bigint id PK
+        string name "NOT NULL, indexed"
+        int type_id FK
+        int industry_id FK
+        string website
+        string phone
+        string email
+        text address
+        bigint owner_id FK "NOT NULL"
+        bigint parent_account_id FK "Self-reference"
+        enum status "active, inactive"
+        datetime created_at
+        datetime updated_at
+    }
+
+    account_types {
+        int id PK
+        string name UK "Customer, Partner, Vendor, etc."
+    }
+
+    industries {
+        int id PK
+        string name UK "Technology, Finance, etc."
+    }
+
+    contacts {
+        bigint id PK
+        bigint account_id FK "NULL"
+        string first_name "NOT NULL, indexed"
+        string last_name "NOT NULL, indexed"
+        string email UK "indexed"
+        string phone
+        string mobile
+        string position
+        string telegram_username "indexed"
+        int source_id FK
+        bigint owner_id FK "NOT NULL"
+        enum status "active, inactive, bounced"
+        boolean do_not_contact
+        datetime created_at
+        datetime updated_at
+    }
+
+    contact_sources {
+        int id PK
+        string name UK "Web, Telegram, Import, etc."
+    }
+
+    leads {
+        bigint id PK
+        string first_name "NOT NULL"
+        string last_name "NOT NULL"
+        string email "indexed"
+        string phone
+        string company
+        int source_id FK
+        int status_id FK "NOT NULL"
+        int score "0-100"
+        bigint owner_id FK "NOT NULL"
+        bigint converted_to_contact_id FK "NULL"
+        datetime converted_at
+        datetime created_at
+        datetime updated_at
+    }
+
+    lead_sources {
+        int id PK
+        string name UK
+    }
+
+    lead_statuses {
+        int id PK
+        string name UK "New, Contacted, Qualified, etc."
+        string color "Hex color"
+        int order
+    }
+
+    %% Deals & Pipeline
+    pipelines {
+        int id PK
+        string name UK "NOT NULL"
+        boolean is_default
+        int order
+        datetime created_at
+    }
+
+    pipeline_stages {
+        int id PK
+        int pipeline_id FK "NOT NULL"
+        string name "NOT NULL"
+        int order "NOT NULL"
+        int probability "0-100"
+        enum stage_type "open, won, lost"
+        string color
+        datetime created_at
+    }
+
+    deals {
+        bigint id PK
+        int pipeline_id FK "NOT NULL"
+        int stage_id FK "NOT NULL"
+        bigint account_id FK "NULL"
+        bigint contact_id FK "NULL"
+        string title "NOT NULL, indexed"
+        decimal amount "DECIMAL(15,2)"
+        string currency "3 char code"
+        int probability "0-100"
+        date expected_close_date "indexed"
+        date actual_close_date
+        bigint owner_id FK "NOT NULL"
+        enum status "open, won, lost, abandoned"
+        text description
+        datetime created_at
+        datetime updated_at
+        bigint updated_by FK
+    }
+
+    deal_products {
+        bigint id PK
+        bigint deal_id FK "NOT NULL"
+        bigint product_id FK "NOT NULL"
+        int quantity "NOT NULL"
+        decimal unit_price "DECIMAL(15,2)"
+        decimal discount "DECIMAL(5,2)"
+        decimal total "DECIMAL(15,2)"
+    }
+
+    %% Activities
+    activity_types {
+        int id PK
+        string name UK "call, meeting, task, email"
+        string icon
+        string color
+    }
+
+    activities {
+        bigint id PK
+        int type_id FK "NOT NULL"
+        string subject "NOT NULL"
+        text description
+        enum related_to_type "account, contact, lead, deal"
+        bigint related_to_id "Polymorphic FK"
+        bigint assigned_to FK "NOT NULL"
+        datetime due_date "indexed"
+        enum status "pending, completed, cancelled"
+        enum priority "low, normal, high, urgent"
+        int duration_minutes
+        datetime completed_at
+        datetime created_at
+        bigint created_by FK
+    }
+
+    %% Products & Pricing
+    product_categories {
+        int id PK
+        string name UK
+        int parent_id FK "Self-reference"
+    }
+
+    products {
+        bigint id PK
+        string name "NOT NULL, indexed"
+        string sku UK "indexed"
+        int category_id FK
+        text description
+        decimal price "DECIMAL(15,2)"
+        decimal cost "DECIMAL(15,2)"
+        string currency
+        boolean is_active
+        datetime created_at
+        datetime updated_at
+    }
+
+    quotes {
+        bigint id PK
+        string quote_number UK "AUTO-generated"
+        bigint account_id FK "NOT NULL"
+        bigint contact_id FK "NULL"
+        bigint deal_id FK "NULL"
+        decimal subtotal "DECIMAL(15,2)"
+        decimal tax "DECIMAL(15,2)"
+        decimal total "DECIMAL(15,2)"
+        string currency
+        date valid_until
+        enum status "draft, sent, accepted, rejected, expired"
+        text terms
+        bigint owner_id FK
+        datetime created_at
+        datetime updated_at
+    }
+
+    quote_items {
+        bigint id PK
+        bigint quote_id FK "NOT NULL"
+        bigint product_id FK "NULL"
+        string description "NOT NULL"
+        int quantity
+        decimal unit_price "DECIMAL(15,2)"
+        decimal discount "DECIMAL(5,2)"
+        decimal total "DECIMAL(15,2)"
+        int order
+    }
+
+    invoices {
+        bigint id PK
+        string invoice_number UK
+        bigint quote_id FK "NULL"
+        bigint account_id FK "NOT NULL"
+        bigint contact_id FK "NULL"
+        decimal subtotal "DECIMAL(15,2)"
+        decimal tax "DECIMAL(15,2)"
+        decimal total "DECIMAL(15,2)"
+        string currency
+        date issue_date
+        date due_date
+        enum status "draft, sent, paid, overdue, cancelled"
+        datetime paid_at
+        text payment_notes
+        bigint owner_id FK
+        datetime created_at
+    }
+
+    invoice_items {
+        bigint id PK
+        bigint invoice_id FK "NOT NULL"
+        bigint product_id FK "NULL"
+        string description "NOT NULL"
+        int quantity
+        decimal unit_price "DECIMAL(15,2)"
+        decimal total "DECIMAL(15,2)"
+        int order
+    }
+
+    %% Telegram Integration
+    telegram_accounts {
+        bigint id PK
+        bigint user_id FK UK "NOT NULL"
+        bigint telegram_user_id UK "NOT NULL"
+        string username
+        string first_name
+        string last_name
+        string photo_url
+        datetime auth_date "NOT NULL"
+        string hash "HMAC signature"
+        boolean is_verified
+        datetime created_at
+    }
+
+    telegram_chats {
+        bigint id PK
+        bigint telegram_chat_id UK "NOT NULL"
+        enum chat_type "private, group, supergroup, channel"
+        bigint linked_contact_id FK "NULL"
+        bigint linked_account_id FK "NULL"
+        string title
+        string username
+        json metadata "Additional Telegram data"
+        datetime first_message_at
+        datetime last_message_at
+        datetime created_at
+    }
+
+    telegram_messages {
+        bigint id PK
+        bigint chat_id FK "NOT NULL, indexed"
+        bigint telegram_message_id "NOT NULL, indexed"
+        bigint from_telegram_user_id "indexed"
+        bigint to_telegram_user_id "indexed"
+        text text
+        enum message_type "text, photo, document, voice, etc."
+        enum direction "inbound, outbound"
+        json raw_data "Full Telegram payload"
+        datetime message_date "NOT NULL, indexed"
+        datetime created_at
+    }
+
+    %% Automation
+    automations {
+        bigint id PK
+        string name "NOT NULL"
+        enum entity_type "lead, contact, account, deal"
+        enum trigger_type "create, update, stage_change, time_based"
+        json conditions "Match criteria"
+        json actions "Actions to execute"
+        boolean is_active
+        int execution_order
+        bigint created_by FK
+        datetime created_at
+        datetime updated_at
+    }
+
+    automation_logs {
+        bigint id PK
+        bigint automation_id FK "NOT NULL"
+        enum entity_type
+        bigint entity_id
+        boolean success
+        text error_message
+        json context "Input data"
+        datetime executed_at
+    }
+
+    webhooks {
+        bigint id PK
+        string name "NOT NULL"
+        string url "NOT NULL"
+        enum trigger_event "deal.won, contact.created, etc."
+        string secret "For HMAC signature"
+        boolean is_active
+        int retry_count
+        datetime last_triggered_at
+        datetime created_at
+    }
+
+    webhook_logs {
+        bigint id PK
+        bigint webhook_id FK "NOT NULL"
+        int http_status
+        text request_body
+        text response_body
+        text error_message
+        datetime created_at
+    }
+
+    %% Custom Fields
+    custom_fields {
+        int id PK
+        enum entity_type "account, contact, lead, deal"
+        string field_name "NOT NULL"
+        string field_label "NOT NULL"
+        enum field_type "text, number, date, select, multi-select"
+        json options "For select fields"
+        boolean is_required
+        int order
+        datetime created_at
+    }
+
+    custom_field_values {
+        bigint id PK
+        int custom_field_id FK "NOT NULL"
+        bigint entity_id "NOT NULL"
+        text field_value
+        datetime created_at
+        datetime updated_at
+    }
+
+    %% Documents & Files
+    documents {
+        bigint id PK
+        string filename "NOT NULL"
+        string original_filename "NOT NULL"
+        string mime_type
+        bigint file_size "bytes"
+        string storage_path "NOT NULL"
+        enum related_to_type "account, contact, deal, etc."
+        bigint related_to_id
+        bigint uploaded_by FK "NOT NULL"
+        datetime created_at
+    }
+
+    %% Audit & Security
+    audit_log {
+        bigint id PK
+        bigint user_id FK "NULL if system action"
+        enum entity_type "NOT NULL"
+        bigint entity_id "NOT NULL"
+        enum action "create, update, delete, view"
+        json old_values "Before change"
+        json new_values "After change"
+        string ip_address
+        string user_agent
+        datetime created_at
+    }
+
+    sessions {
+        bigint id PK
+        bigint user_id FK "NOT NULL, indexed"
+        string session_token UK "NOT NULL"
+        string refresh_token UK "NULL"
+        datetime expires_at "indexed"
+        string ip_address
+        string user_agent
+        datetime created_at
+        datetime last_activity_at
+    }
+
+    %% Email Templates
+    email_templates {
+        int id PK
+        string name UK "NOT NULL"
+        string subject "NOT NULL"
+        text body_html
+        text body_text
+        json variables "Available merge fields"
+        datetime created_at
+        datetime updated_at
+    }
+
+    email_logs {
+        bigint id PK
+        bigint user_id FK "NULL"
+        string to_email "NOT NULL"
+        string subject
+        enum status "sent, failed, bounced"
+        int template_id FK "NULL"
+        text error_message
+        datetime sent_at
+    }
+
+    %% System Configuration
+    system_settings {
+        int id PK
+        string setting_key UK "NOT NULL"
+        text setting_value
+        enum value_type "string, integer, boolean, json"
+        text description
+        datetime updated_at
+        bigint updated_by FK
+    }
+
+    %% Relationships
+    users ||--o{ user_role : has
+    roles ||--o{ user_role : granted
+    users ||--o{ user_team : "member of"
+    teams ||--o{ user_team : contains
+    teams ||--o| users : "led by"
+
+    users ||--o{ accounts : owns
+    accounts ||--o| account_types : "of type"
+    accounts ||--o| industries : "in industry"
+    accounts ||--o| accounts : "parent of"
+
+    accounts ||--o{ contacts : has
+    contacts ||--o| contact_sources : from
+    users ||--o{ contacts : owns
+
+    users ||--o{ leads : owns
+    leads ||--o| lead_sources : from
+    leads ||--o| lead_statuses : "has status"
+    leads ||--o| contacts : "converted to"
+
+    pipelines ||--o{ pipeline_stages : contains
+    deals ||--o| pipelines : "in pipeline"
+    deals ||--o| pipeline_stages : "at stage"
+    deals ||--o| accounts : "for account"
+    deals ||--o| contacts : "with contact"
+    users ||--o{ deals : owns
+
+    deals ||--o{ deal_products : contains
+    products ||--o{ deal_products : "included in"
+    product_categories ||--o{ products : categorizes
+    product_categories ||--o| product_categories : "parent of"
+
+    activity_types ||--o{ activities : "of type"
+    users ||--o{ activities : "assigned to"
+    users ||--o{ activities : creates
+
+    accounts ||--o{ quotes : "quoted to"
+    contacts ||--o{ quotes : "attn contact"
+    deals ||--o{ quotes : "for deal"
+    quotes ||--o{ quote_items : contains
+    products ||--o{ quote_items : "quoted as"
+    users ||--o{ quotes : owns
+
+    accounts ||--o{ invoices : "invoiced to"
+    contacts ||--o{ invoices : "attn contact"
+    quotes ||--o{ invoices : "converted to"
+    invoices ||--o{ invoice_items : contains
+    products ||--o{ invoice_items : "billed as"
+    users ||--o{ invoices : owns
+
+    users ||--o| telegram_accounts : "linked to"
+    telegram_chats ||--o{ telegram_messages : contains
+    telegram_chats ||--o| contacts : "linked to"
+    telegram_chats ||--o| accounts : "linked to"
+
+    automations ||--o{ automation_logs : "execution log"
+    users ||--o{ automations : creates
+
+    webhooks ||--o{ webhook_logs : "trigger log"
+
+    custom_fields ||--o{ custom_field_values : "defines values"
+
+    users ||--o{ documents : uploads
+
+    users ||--o{ audit_log : "performed by"
+
+    users ||--o{ sessions : "has sessions"
+
+    email_templates ||--o{ email_logs : "sent using"
+    users ||--o{ email_logs : "sent by"
+
+    users ||--o{ system_settings : "updated by"
